@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243a">
+<title>穴馬レーダー｜競馬データ分析</title>
+<style>
+:root{--navy:#10243a;--blue:#245b83;--bg:#f3f6f9;--ink:#172534;--muted:#617184;--line:#dce4eb;--green:#16794b;--amber:#a66508}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{background:var(--navy);color:white;padding:22px 18px 18px}header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#c8d7e5;font-size:13px}
+main{max-width:900px;margin:auto;padding:16px;display:grid;gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #152b3d0a}
+h2{font-size:17px;margin:0 0 12px}.sub{font-size:12px;color:var(--muted);line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;font:inherit;color:var(--ink)}
+button{border:0;border-radius:10px;background:var(--blue);color:white;font-weight:700;padding:12px 16px;font-size:14px;cursor:pointer}
+button.secondary{background:#e9eff5;color:var(--navy)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:#f4f7fa;border-radius:10px;padding:11px}.metric b{display:block;font-size:20px}.metric span{font-size:11px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:11px}
+.score{font-weight:800;color:var(--green)}.tag{display:inline-block;background:#e9f4ee;color:var(--green);border-radius:20px;padding:3px 8px;font-size:11px}
+.bar{height:8px;background:#e8edf2;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#279568}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}summary{cursor:pointer;font-weight:650;font-size:13px}
+footer{font-size:11px;color:var(--muted);line-height:1.6;padding:4px 2px 20px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}main{padding:11px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><h1>穴馬レーダー</h1><p>JRA中央競馬向け・データ分析プロトタイプ</p></header>
+<main>
+<section class="card">
+<h2>レース情報</h2>
+<div class="grid">
+<div><label>開催日</label><input id="date" type="date"></div>
+<div><label>競馬場</label><select id="course"><option>中京</option><option>東京</option><option>中山</option><option>阪神</option><option>京都</option><option>札幌</option><option>函館</option><option>福島</option><option>新潟</option><option>小倉</option></select></div>
+<div><label>レース名</label><input id="race" placeholder="例：チャンピオンズカップ"></div>
+<div><label>距離・馬場</label><input id="condition" placeholder="例：ダート1800m・稍重"></div>
+</div>
+</section>
+<section class="card">
+<h2>出走馬データを入力</h2>
+<p class="sub">まずはサンプル馬で試せます。各評価は入力データに基づく仮スコアです。実際の競走成績や予測精度を保証するものではありません。</p>
+<div class="grid">
+<div><label>馬名</label><input id="horse" placeholder="馬名"></div>
+<div><label>父・母父</label><input id="blood" placeholder="例：父〇〇／母父〇〇"></div>
+<div><label>前走内容（0〜15）</label><input id="trouble" type="number" min="0" max="15" value="7"></div>
+<div><label>血統適性（0〜15）</label><input id="pedigree" type="number" min="0" max="15" value="8"></div>
+<div><label>距離適性（0〜10）</label><input id="distance" type="number" min="0" max="10" value="6"></div>
+<div><label>馬場適性（0〜10）</label><input id="going" type="number" min="0" max="10" value="6"></div>
+<div><label>コース適性（0〜10）</label><input id="courseScore" type="number" min="0" max="10" value="6"></div>
+<div><label>騎手・馬の相性（0〜10）</label><input id="jockey" type="number" min="0" max="10" value="5"></div>
+<div><label>休み明け適性（0〜5）</label><input id="fresh" type="number" min="0" max="5" value="3"></div>
+<div><label>上がり3F（0〜10）</label><input id="last3f" type="number" min="0" max="10" value="6"></div>
+<div><label>枠順・脚質・展開（0〜10）</label><input id="pace" type="number" min="0" max="10" value="6"></div>
+<div><label>クラス・装備変更（0〜5）</label><input id="change" type="number" min="0" max="5" value="2"></div>
+</div>
+<div style="margin-top:10px"><label>分析メモ・根拠</label><textarea id="notes" rows="2" placeholder="例：前走は直線で進路が狭くなった。今回は距離短縮。"></textarea></div>
+<div class="actions"><button onclick="addHorse()">この馬を評価に追加</button><button class="secondary" onclick="sample()">サンプルを入れる</button><button class="secondary" onclick="clearAll()">全件クリア</button></div>
+</section>
+<section class="card">
+<h2>分析結果</h2>
+<div class="metrics"><div class="metric"><b id="count">0</b><span>登録馬</span></div><div class="metric"><b id="avg">—</b><span>平均スコア</span></div><div class="metric"><b id="top">—</b><span>最高評価</span></div></div>
+<div style="overflow-x:auto;margin-top:12px"><table><thead><tr><th>馬名</th><th>合計</th><th>評価</th><th>内訳</th></tr></thead><tbody id="results"><tr><td colspan="4" class="sub">まだ馬が登録されていません。</td></tr></tbody></table></div>
+<div id="explain" class="sub" style="margin-top:12px">登録した馬の評価理由がここに表示されます。</div>
+</section>
+<section class="card">
+<h2>分析ロジックの考え方</h2>
+<p class="sub">IQ150という特定動画のロジックは、動画URLや内容を確認するまで再現できません。この試作では、一般的な論理思考・仮説検証の枠組みを先行実装しています。</p>
+<details open><summary>① 分解して評価する</summary><p class="sub">血統・距離・馬場・展開などを独立した項目として採点し、何が評価を押し上げたかを見える化します。</p></details>
+<details><summary>② 反証を探す</summary><p class="sub">好材料だけでなく、評価を下げる材料やデータ不足も記録します。都合のよい情報だけで結論を作らないための仕組みです。</p></details>
+<details><summary>③ 仮説を検証する</summary><p class="sub">予測時点で利用できた情報だけを使い、レース後に結果を記録して評価の偏りを確認します。未来の情報が過去データに混ざらないようにします。</p></details>
+<details><summary>④ データの確からしさを区別する</summary><p class="sub">公式記録・利用許諾データ・手入力・推定値を区別し、根拠の弱い項目を過信しない設計にします。</p></details>
+</section>
+<footer>このアプリは競馬データの学習・分析用プロトタイプです。実際の出走表や血統・オッズ等を自動取得する機能は未接続です。自動取得には利用許諾のあるデータ提供元・APIの契約と接続が必要です。表示スコアは勝敗や収益を予測・保証するものではありません。</footer>
+</main>
+<script>
+let horses=[];
+const ids=['trouble','pedigree','distance','going','courseScore','jockey','fresh','last3f','pace','change'];
+const maxes=[15,15,10,10,10,10,5,10,10,5];
+function val(id,max){let n=Number(document.getElementById(id).value);return Math.max(0,Math.min(max,Number.isFinite(n)?n:0))}
+function addHorse(){
+ let name=document.getElementById('horse').value.trim();if(!name){alert('馬名を入力してください');return}
+ let scores=ids.map((id,i)=>val(id,maxes[i]));
+ horses.push({name,blood:document.getElementById('blood').value,notes:document.getElementById('notes').value,scores,total:scores.reduce((a,b)=>a+b,0)});
+ render();document.getElementById('horse').value='';document.getElementById('notes').value='';
+}
+function sample(){
+ document.getElementById('horse').value='サンプルホース';document.getElementById('blood').value='父：サンプル種牡馬／母父：サンプル';document.getElementById('trouble').value=13;document.getElementById('pedigree').value=12;document.getElementById('distance').value=8;document.getElementById('going').value=8;document.getElementById('courseScore').value=9;document.getElementById('jockey').value=7;document.getElementById('fresh').value=3;document.getElementById('last3f').value=8;document.getElementById('pace').value=8;document.getElementById('change').value=4;document.getElementById('notes').value='サンプルデータ。実在馬の評価ではありません。';
+}
+function render(){
+ horses.sort((a,b)=>b.total-a.total);
+ document.getElementById('count').textContent=horses.length;
+ document.getElementById('avg').textContent=horses.length?Math.round(horses.reduce((s,h)=>s+h.total,0)/horses.length):'—';
+ document.getElementById('top').textContent=horses[0]?horses[0].total+'点':'—';
+ let body=document.getElementById('results');
+ body.innerHTML=horses.length?horses.map((h,i)=>`<tr><td>${esc(h.name)}<br><span class="sub">${esc(h.blood)}</span></td><td class="score">${h.total}/100</td><td><span class="tag">${h.total>=80?'高評価':h.total>=65?'要注目':'追加検討'}</span></td><td><div class="bar"><i style="width:${h.total}%"></i></div></td></tr>`).join(''):'<tr><td colspan="4" class="sub">まだ馬が登録されていません。</td></tr>';
+ document.getElementById('explain').innerHTML=horses.length?'<b>評価上位の確認：</b> '+esc(horses[0].name)+' は '+horses[0].total+'点。入力根拠：'+esc(horses[0].notes||'メモなし')+'<br>上位評価でも、反対材料・データ不足・展開不確実性を必ず確認してください。':'登録した馬の評価理由がここに表示されます。';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clearAll(){if(confirm('登録馬をすべて削除しますか？')){horses=[];render()}}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+</script>
+</body></html>
